@@ -17,6 +17,13 @@ public static class ValuablesEndpoints
         
         routeBuilder.MapPost("/valuables", async (KvittaDbContext dbContext, Valuable valuable) =>
         {
+            var validationErrors = ValidateValuable(valuable);
+
+            if (validationErrors.Count > 0)
+            {
+                return Results.ValidationProblem(validationErrors);
+            }
+
             dbContext.Valuables.Add(valuable);
             await dbContext.SaveChangesAsync();
 
@@ -46,5 +53,26 @@ public static class ValuablesEndpoints
             return Results.Ok();
         });
 
+    }
+
+    private static Dictionary<string, string[]> ValidateValuable(Valuable valuable)
+    {
+
+        var validationErrors = new Dictionary<string, string[]>();
+
+        if (string.IsNullOrEmpty(valuable.Name))
+        {
+            validationErrors.Add(nameof(valuable.Name), new[] { "Name is required." });
+        }
+        else if (valuable.Name.Length > 25)
+        {
+            validationErrors.Add(nameof(valuable.Name), new[] { "Name must be 25 characters or fewer." });
+        }
+
+        if (valuable.Description?.Length > 255)
+        {
+            validationErrors.Add(nameof(valuable.Description), new[] { "Description must be 255 characters or fewer." });
+        }
+        return validationErrors;
     }
 }

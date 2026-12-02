@@ -7,13 +7,13 @@ internal sealed class ExceptionHandler(ILogger<ExceptionHandler> logger) : IExce
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        logger.LogError("Something went wrong: {Message} \n StackTrace: {StackTrace}", exception.Message, exception.StackTrace);
+        logger.LogError(exception, "Something went wrong.");
 
         var problemDetails = new ProblemDetails
         {
             Status = StatusCodes.Status500InternalServerError,
             Title = "Internal Server Error",
-            Detail = exception.Message
+            Detail = "An unexpected error occurred."
         };
 
         httpContext.Response.StatusCode = problemDetails.Status.Value;

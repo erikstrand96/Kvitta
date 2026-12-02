@@ -1,12 +1,24 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Infrastructure.Database.Models;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Kvitta.Integration.Tests;
 
-public class ValuablesTests(IntegrationTestFactory testFactory) : BaseIntegrationTest(testFactory)
+public class ValuablesTests : BaseIntegrationTest
 {
+    private readonly IntegrationTestFactory _testFactory;
+
+    public ValuablesTests(IntegrationTestFactory testFactory) : base(testFactory)
+    {
+        _testFactory = testFactory;
+    }
+
     [Fact]
     public async Task Create_ShouldCreateValuable()
     {
@@ -26,6 +38,58 @@ public class ValuablesTests(IntegrationTestFactory testFactory) : BaseIntegratio
         Assert.Equivalent(response.StatusCode, HttpStatusCode.Created);
         var locationHeader = response.Headers.Location;
         Assert.NotNull(locationHeader);
+    }
+
+    [Fact]
+    public async Task Create_ShouldRejectNameExceedingMaximumLength()
+    {
+        Valuable valuable = new()
+        {
+            Name = new string('N', 26),
+            Value = 100,
+            PurchaseDate = DateTimeOffset.UtcNow,
+            Description = "Test Description"
+        };
+
+        var response = await HttpClient.PostAsJsonAsync("/valuables", valuable);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Create_ShouldRejectDescriptionExceedingMaximumLength()
+    {
+        Valuable valuable = new()
+        {
+            Name = "Test",
+            Value = 100,
+            PurchaseDate = DateTimeOffset.UtcNow,
+            Description = new string('D', 256)
+        };
+
+        var response = await HttpClient.PostAsJsonAsync("/valuables", valuable);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ExceptionHandler_ShouldNotReturnExceptionDetails()
+    {
+        var exceptionHandler = Assert.Single(_testFactory.Services.GetServices<IExceptionHandler>());
+        var httpContext = new DefaultHttpContext();
+        httpContext.Response.Body = new MemoryStream();
+
+        var handled = await exceptionHandler.TryHandleAsync(
+            httpContext,
+            new InvalidOperationException("Sensitive exception details"),
+            CancellationToken.None);
+
+        httpContext.Response.Body.Position = 0;
+        var problemDetails = await JsonSerializer.DeserializeAsync<ProblemDetails>(httpContext.Response.Body);
+
+        Assert.True(handled);
+        Assert.Equal(StatusCodes.Status500InternalServerError, httpContext.Response.StatusCode);
+        Assert.Equal("An unexpected error occurred.", problemDetails?.Detail);
     }
 
     [Fact]

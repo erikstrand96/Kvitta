@@ -6,18 +6,40 @@
 .NET 8 </br>
 PostgreSQL
 
-**Local Development**</br>
+**Run Locally on Linux or macOS**</br>
 
-Create a .env-file in project root that contains the following environment variables:
+Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and Docker (Docker Engine on Linux or Docker Desktop on macOS). The commands below work in Bash or Zsh on either platform.
 
-    POSTGRES_PASSWORD=my-password
-    POSTGRES_DATABASE=my-database
+Start a PostgreSQL 16 container for local development:
 
-Set the environment variable for the connection string pointing to your development database.
+```bash
+docker volume create kvitta-db-data
+docker run --name kvitta-db --detach \
+  --publish 127.0.0.1:54333:5432 \
+  --env POSTGRES_USER=postgres \
+  --env POSTGRES_PASSWORD=my-password \
+  --env POSTGRES_DB=my-database \
+  --volume kvitta-db-data:/var/lib/postgresql/data \
+  postgres:16
+```
 
-    Windows: 
-    setx  KvittaDbConnection "Host=localhost;Port=port;Database=database;Username=username;Password=password"
-    REMARK: This will persist the variable across terminal sessions, but only for the current user
+From the project root, configure the connection string and run the API:
+
+```bash
+export KvittaDbConnection='Host=localhost;Port=54333;Database=my-database;Username=postgres;Password=my-password'
+dotnet run --project Kvitta/Kvitta.csproj --launch-profile http
+```
+
+The API and Swagger UI are available at [http://localhost:5209](http://localhost:5209) and [http://localhost:5209/swagger](http://localhost:5209/swagger). The `http` launch profile sets the environment to Development; the database migrations are applied automatically at startup.
+
+To stop and restart the database container:
+
+```bash
+docker stop kvitta-db
+docker start kvitta-db
+```
+
+The `kvitta-db-data` Docker volume keeps database data when the container is stopped or removed. Change the sample password before using this setup for anything beyond local development.
 
 **Kubernetes Deployment**</br>
 

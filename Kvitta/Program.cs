@@ -1,6 +1,8 @@
 using HealthChecks.UI.Client;
 using Infrastructure.Database.Extensions;
+using Kvitta;
 using Kvitta.Endpoints;
+using Kvitta.Validation;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.OpenApi.Models;
 using OpenTelemetry.Metrics;
@@ -41,6 +43,10 @@ builder.Host.UseSerilog((_, logConfig) =>
 });
 
 var services = builder.Services;
+
+services.AddExceptionHandler<ExceptionHandler>();
+services.AddProblemDetails();
+services.AddSingleton<IValuableValidator, ValuableValidator>();
 
 var resourceBuilder = ResourceBuilder.CreateDefault().AddService(serviceName).AddAttributes(
     new Dictionary<string, object>
@@ -93,6 +99,8 @@ services.AddHealthChecks()
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseExceptionHandler();
+
 if (isDevelopmentEnv)
 {
     app.UseSwagger();
