@@ -6,7 +6,7 @@ namespace Infrastructure.Database.Extensions;
 
 public static class KvittaDbContextExtensions
 {
-    public static IServiceCollection ApplyMigrations(this IServiceCollection services)
+    public static void ApplyMigrations(this IServiceCollection services)
     {
         using (var scope = services.BuildServiceProvider().CreateScope())
         {
@@ -17,17 +17,13 @@ public static class KvittaDbContextExtensions
                     context.Database.Migrate();
                     Console.WriteLine("{0} migration(s) applied", context.Database.GetMigrations().Count());
                 }
-
-                return services;
             }
         }
     }
 
-    public static IServiceCollection AddKvittaDbContext(this IServiceCollection services, string connectionString)
+    public static void AddKvittaDbContext(this IServiceCollection services, string connectionString)
     {
         services.AddDbContext<KvittaDbContext>(options =>
             options.UseNpgsql(connectionString));
-
-        return services;
     }
 }

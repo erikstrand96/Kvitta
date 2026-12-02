@@ -5,7 +5,7 @@ using Kvitta.HealthChecks;
 using Kvitta.Validation;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.OpenApi;
-using OpenTelemetry.Metrics;
+using Kvitta.Extensions;
 using OpenTelemetry.Resources;
 using Serilog;
 using ILogger = Serilog.ILogger;
@@ -54,7 +54,7 @@ var resourceBuilder = ResourceBuilder.CreateDefault().AddService(serviceName).Ad
         ["environment.name"] = builder.Environment.EnvironmentName
     });
 
-ConfigureOpenTelemetryOptions(builder, resourceBuilder, config, isDevelopmentEnv);
+services.ConfigureOpenTelemetryOptions(config, resourceBuilder, isDevelopmentEnv);
 
 services.AddCors();
 
@@ -90,8 +90,7 @@ app.UseStaticFiles();
 if (isDevelopmentEnv)
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
-    app.MapGet("/logtest", void (ILogger logger) => logger.Warning("Log Test"));
+    app.UseSwaggerUI(setupAction: options => options.EnableTryItOutByDefault());
 }
 
 app.UseSerilogRequestLogging();
@@ -105,32 +104,6 @@ app.UseHealthChecks("/_health", new HealthCheckOptions
     ResponseWriter = HealthCheckResponseWriter.WriteResponseAsync
 });
 
-app.MapGet("/health", () => Results.Redirect("/"));
-app.MapGet("/hello", string () => "Hello!\n");
-
 app.MapValuablesEndpoints();
 
 await app.RunAsync();
-return;
-
-void ConfigureOpenTelemetryOptions(WebApplicationBuilder webApplicationBuilder, ResourceBuilder resourceBuilder1, IConfiguration configuration, bool isDevelopmentEnvironment)
-{
-
-    webApplicationBuilder.Services.AddOpenTelemetry().WithMetrics(metrics =>
-    {
-        metrics.SetResourceBuilder(resourceBuilder1)
-            .AddHttpClientInstrumentation()
-            .AddAspNetCoreInstrumentation()
-            .AddRuntimeInstrumentation()
-            .AddProcessInstrumentation();
-
-        var enableConsoleMetrics = configuration.GetValue<bool>("EnableConsoleMetrics");
-
-        if (isDevelopmentEnvironment && enableConsoleMetrics)
-        {
-            metrics.AddConsoleExporter();
-        }
-
-        metrics.AddOtlpExporter();
-    });
-}
