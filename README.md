@@ -3,12 +3,12 @@
 > **Note:** This project is intended solely for learning and development purposes and is not production-ready.
 
 **Tech Stack**</br>
-.NET 8 </br>
+.NET 11 </br>
 PostgreSQL
 
 **Run Locally on Linux or macOS**</br>
 
-Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and Docker (Docker Engine on Linux or Docker Desktop on macOS). The commands below work in Bash or Zsh on either platform.
+Install the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) and Docker (Docker Engine on Linux or Docker Desktop on macOS). The commands below work in Bash or Zsh on either platform.
 
 Start a PostgreSQL 16 container for local development:
 

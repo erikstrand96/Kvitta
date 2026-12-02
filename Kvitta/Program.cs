@@ -4,7 +4,7 @@ using Kvitta;
 using Kvitta.Endpoints;
 using Kvitta.Validation;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using Serilog;

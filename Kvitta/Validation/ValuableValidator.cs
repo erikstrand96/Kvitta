@@ -2,10 +2,7 @@ using Infrastructure.Database.Models;
 
 namespace Kvitta.Validation;
 
-public interface IValuableValidator
-{
-    Dictionary<string, string[]> Validate(Valuable valuable);
-}
+public interface IValuableValidator;
 
 public sealed class ValuableValidator : IValuableValidator
 {

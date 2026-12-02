@@ -62,16 +62,16 @@ public static class ValuablesEndpoints
 
         if (string.IsNullOrEmpty(valuable.Name))
         {
-            validationErrors.Add(nameof(valuable.Name), new[] { "Name is required." });
+            validationErrors.Add(nameof(valuable.Name), ["Name is required."]);
         }
         else if (valuable.Name.Length > 25)
         {
-            validationErrors.Add(nameof(valuable.Name), new[] { "Name must be 25 characters or fewer." });
+            validationErrors.Add(nameof(valuable.Name), ["Name must be 25 characters or fewer."]);
         }
 
         if (valuable.Description?.Length > 255)
         {
-            validationErrors.Add(nameof(valuable.Description), new[] { "Description must be 255 characters or fewer." });
+            validationErrors.Add(nameof(valuable.Description), ["Description must be 255 characters or fewer."]);
         }
         return validationErrors;
     }
