@@ -103,6 +103,59 @@ public class ValuablesTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task HealthCheck_ShouldReportDatabaseAsHealthy()
+    {
+        var response = await HttpClient.GetAsync("/_health");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var healthReport = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var postgresHealth = healthReport.RootElement.GetProperty("entries").GetProperty("Postgres Database");
+
+        Assert.Equal("Healthy", healthReport.RootElement.GetProperty("status").GetString());
+        Assert.Equal("Healthy", postgresHealth.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task HomePage_ShouldRenderHealthDashboard()
+    {
+        var response = await HttpClient.GetAsync("/");
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("Kvitta · Service health", html);
+        Assert.Contains("/_health", html);
+        Assert.Contains("href=\"/swagger\"", html);
+        Assert.Contains("href=\"/swagger/v1/swagger.json\"", html);
+        Assert.Contains("setInterval(checkHealth, 30_000)", html);
+    }
+
+    [Fact]
+    public async Task SwaggerRoutes_ShouldServeUiAndOpenApiDocument()
+    {
+        var swaggerResponse = await HttpClient.GetAsync("/swagger/index.html");
+        var openApiResponse = await HttpClient.GetAsync("/swagger/v1/swagger.json");
+        var openApiJson = await openApiResponse.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, swaggerResponse.StatusCode);
+        Assert.Equal("text/html", swaggerResponse.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(HttpStatusCode.OK, openApiResponse.StatusCode);
+        Assert.Equal("application/json", openApiResponse.Content.Headers.ContentType?.MediaType);
+        using var openApiDocument = JsonDocument.Parse(openApiJson);
+        Assert.StartsWith("3.", openApiDocument.RootElement.GetProperty("openapi").GetString());
+    }
+
+    [Fact]
+    public async Task HealthPageShortcut_ShouldRedirectToDashboard()
+    {
+        var response = await HttpClient.GetAsync("/health");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
     public async Task DeleteValuable_ShouldDeleteEntity()
     {
         var entity = await DbContext.Valuables.FirstAsync(x => x.Name.Equals("DeleteValuable"));

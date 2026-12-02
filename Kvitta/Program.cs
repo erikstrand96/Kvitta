@@ -2,6 +2,7 @@ using HealthChecks.UI.Client;
 using Infrastructure.Database.Extensions;
 using Kvitta;
 using Kvitta.Endpoints;
+using Kvitta.HealthChecks;
 using Kvitta.Validation;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.OpenApi;
@@ -54,23 +55,7 @@ var resourceBuilder = ResourceBuilder.CreateDefault().AddService(serviceName).Ad
         ["environment.name"] = builder.Environment.EnvironmentName
     });
 
-builder.Services.AddOpenTelemetry().WithMetrics(metrics =>
-{
-    metrics.SetResourceBuilder(resourceBuilder)
-        .AddHttpClientInstrumentation()
-        .AddAspNetCoreInstrumentation()
-        .AddRuntimeInstrumentation()
-        .AddProcessInstrumentation();
-
-    var enableConsoleMetrics = config.GetValue<bool>("EnableConsoleMetrics");
-
-    if (isDevelopmentEnv && enableConsoleMetrics)
-    {
-        metrics.AddConsoleExporter();
-    }
-
-    metrics.AddOtlpExporter();
-});
+ConfigureOpenTelemetryOptions(builder, resourceBuilder, config, isDevelopmentEnv);
 
 services.AddCors();
 
@@ -94,12 +79,14 @@ if (isDevelopmentEnv)
 }
 
 services.AddHealthChecks()
-    .AddNpgSql(connectionString, name: "Postgres Database");
+    .AddCheck<PostgresHealthCheck>("Postgres Database");
 
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 app.UseExceptionHandler();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 if (isDevelopmentEnv)
 {
@@ -119,10 +106,32 @@ app.UseHealthChecks("/_health", new HealthCheckOptions
     ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
 });
 
+app.MapGet("/health", () => Results.Redirect("/"));
 app.MapGet("/hello", string () => "Hello!\n");
 
 app.MapValuablesEndpoints();
 
 await app.RunAsync();
+return;
 
-public abstract partial class Program;
+void ConfigureOpenTelemetryOptions(WebApplicationBuilder webApplicationBuilder, ResourceBuilder resourceBuilder1, IConfiguration configuration, bool isDevelopmentEnvironment)
+{
+
+    webApplicationBuilder.Services.AddOpenTelemetry().WithMetrics(metrics =>
+    {
+        metrics.SetResourceBuilder(resourceBuilder1)
+            .AddHttpClientInstrumentation()
+            .AddAspNetCoreInstrumentation()
+            .AddRuntimeInstrumentation()
+            .AddProcessInstrumentation();
+
+        var enableConsoleMetrics = configuration.GetValue<bool>("EnableConsoleMetrics");
+
+        if (isDevelopmentEnvironment && enableConsoleMetrics)
+        {
+            metrics.AddConsoleExporter();
+        }
+
+        metrics.AddOtlpExporter();
+    });
+}
