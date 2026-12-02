@@ -11,7 +11,7 @@ namespace Kvitta.Integration.Tests;
 // ReSharper disable once ClassNeverInstantiated.Global
 public class IntegrationTestFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder()
+    private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder("postgres:16")
         .WithDatabase("test")
         .WithUsername("test-user")
         .WithPassword("test-pw")
