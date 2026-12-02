@@ -1,4 +1,3 @@
-using HealthChecks.UI.Client;
 using Infrastructure.Database.Extensions;
 using Kvitta;
 using Kvitta.Endpoints;
@@ -103,7 +102,7 @@ app.UseCors(x => x.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
 
 app.UseHealthChecks("/_health", new HealthCheckOptions
 {
-    ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
+    ResponseWriter = HealthCheckResponseWriter.WriteResponseAsync
 });
 
 app.MapGet("/health", () => Results.Redirect("/"));
