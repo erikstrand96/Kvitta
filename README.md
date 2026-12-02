@@ -3,12 +3,12 @@
 > **Note:** This project is intended solely for learning and development purposes and is not production-ready.
 
 **Tech Stack**</br>
-.NET 11 </br>
+.NET 11, React 19.3 </br>
 PostgreSQL
 
 **Run Locally on Linux or macOS**</br>
 
-Install the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) and Docker (Docker Engine on Linux or Docker Desktop on macOS). The commands below work in Bash or Zsh on either platform.
+Install the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), Node.js 24+, and Docker (Docker Engine on Linux or Docker Desktop on macOS). The commands below work in Bash or Zsh on either platform.
 
 Start a PostgreSQL 16 container for local development:
 
@@ -23,14 +23,23 @@ docker run --name kvitta-db --detach \
   postgres:16
 ```
 
-From the project root, configure the connection string and run the API:
+Build the React frontend assets from its separate `Web` project:
+
+```bash
+npm ci --prefix Web
+npm run build --prefix Web
+```
+
+Configure the connection string and run the API:
 
 ```bash
 export KvittaDbConnection='Host=localhost;Port=54333;Database=my-database;Username=postgres;Password=my-password'
 dotnet run --project Kvitta/Kvitta.csproj --launch-profile http
 ```
 
-The API and Swagger UI are available at [http://localhost:5209](http://localhost:5209) and [http://localhost:5209/swagger](http://localhost:5209/swagger). The `http` launch profile sets the environment to Development; the database migrations are applied automatically at startup.
+The Kvitta frontend and API are available at [http://localhost:5209](http://localhost:5209), and Swagger UI is at [http://localhost:5209/swagger](http://localhost:5209/swagger). The `http` launch profile sets the environment to Development; the database migrations are applied automatically at startup.
+
+For live frontend development, run `npm run dev --prefix Web` in a separate terminal and open [http://localhost:5173](http://localhost:5173). Vite proxies API requests to the local .NET app on port 5209.
 
 To stop and restart the database container:
 
@@ -40,6 +49,23 @@ docker start kvitta-db
 ```
 
 The `kvitta-db-data` Docker volume keeps database data when the container is stopped or removed. Change the sample password before using this setup for anything beyond local development.
+
+**Run with Docker Compose**</br>
+
+Create a `.env` file in the project root with the database name and password:
+
+```dotenv
+POSTGRES_DATABASE=kvitta
+POSTGRES_PASSWORD=change-me
+```
+
+Build and start the application and PostgreSQL database:
+
+```bash
+docker compose up --build -d
+```
+
+Compose builds the React client with the root `Dockerfile` and serves it from the API container. The application is available at [http://localhost:8338](http://localhost:8338), with Swagger UI at [http://localhost:8338/swagger](http://localhost:8338/swagger). Stop the services with `docker compose down`; the `kvitta_db` volume retains database data. To also remove the database data, run `docker compose down --volumes`.
 
 **Kubernetes Deployment**</br>
 

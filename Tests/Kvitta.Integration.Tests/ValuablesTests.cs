@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Infrastructure.Database.Models;
 using Microsoft.AspNetCore.Diagnostics;
@@ -124,11 +123,9 @@ public class ValuablesTests : BaseIntegrationTest
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
-        Assert.Contains("Kvitta · Service health", html);
-        Assert.Contains("/_health", html);
-        Assert.Contains("href=\"/swagger\"", html);
-        Assert.Contains("href=\"/swagger/v1/swagger.json\"", html);
-        Assert.Contains("setInterval(checkHealth, 30_000)", html);
+        Assert.Contains("Kvitta — your collection", html);
+        Assert.Contains("<div id=\"root\"></div>", html);
+        Assert.Contains("type=\"module\"", html);
     }
 
     [Fact]

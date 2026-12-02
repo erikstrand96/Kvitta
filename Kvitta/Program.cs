@@ -8,7 +8,6 @@ using Microsoft.OpenApi;
 using Kvitta.Extensions;
 using OpenTelemetry.Resources;
 using Serilog;
-using ILogger = Serilog.ILogger;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -105,5 +104,6 @@ app.UseHealthChecks("/_health", new HealthCheckOptions
 });
 
 app.MapValuablesEndpoints();
+app.MapFallbackToFile("index.html");
 
 await app.RunAsync();
